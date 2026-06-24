@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PRN Barcode Generator</title>
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #6366f1;
+            --accent-hover: #4f46e5;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--text-main);
+            padding: 20px;
+        }
+
+        /* Glassmorphism Container */
+        .container {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 40px;
+            width: 100%;
+            max-width: 480px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+            text-align: center;
+            letter-spacing: -0.5px;
+        }
+
+        p.subtitle {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 14px 16px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            color: var(--text-main);
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--accent);
+            background: rgba(255, 255, 255, 0.07);
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15);
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 24px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .checkbox-group input {
+            cursor: pointer;
+            width: 16px;
+            height: 16px;
+            accent-color: var(--accent);
+        }
+
+        .checkbox-group label {
+            margin-bottom: 0;
+            text-transform: none;
+            font-size: 0.9rem;
+            color: var(--text-main);
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: var(--accent);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+
+        button:hover {
+            background: var(--accent-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>PRN Generator</h1>
+        <p class="subtitle">Generate custom PEM printer files instantly</p>
+
+        <div class="form-group">
+            <label for="topText">Top Text</label>
+            <input type="text" id="topText" placeholder="e.g., XIJ66XR" value="XIJ66XR">
+        </div>
+
+        <div class="checkbox-group">
+            <input type="checkbox" id="syncBarcode" checked>
+            <label for="syncBarcode">Match barcode data with top text</label>
+        </div>
+
+        <div class="form-group" id="barcodeGroup" style="display: none;">
+            <label for="barcodeData">Barcode Data</label>
+            <input type="text" id="barcodeData" placeholder="e.g., XIJ66XR" value="XIJ66XR">
+        </div>
+
+        <div class="form-group">
+            <label for="bottomText">Bottom Text</label>
+            <input type="text" id="bottomText" placeholder="e.g., TVSH46KGGV9RSZZG" value="TVSH46KGGV9RSZZG">
+        </div>
+
+        <button onclick="downloadZPL()">Download .prn File</button>
+    </div>
+
+    <script>
+        const syncCheckbox = document.getElementById('syncBarcode');
+        const barcodeGroup = document.getElementById('barcodeGroup');
+        const topTextInput = document.getElementById('topText');
+        const barcodeDataInput = document.getElementById('barcodeData');
+
+        // Toggle explicit barcode input visibility if sync is turned off
+        syncCheckbox.addEventListener('change', (e) => {
+            if (e.target.checked) {
+                barcodeGroup.style.display = 'none';
+            } else {
+                barcodeGroup.style.display = 'block';
+                barcodeDataInput.value = topTextInput.value;
+            }
+        });
+
+        function downloadZPL() {
+            const topText = topTextInput.value;
+            const bottomText = document.getElementById('bottomText').value;
+            
+            // Determine barcode data based on checkbox status
+            const barcodeData = syncCheckbox.checked ? topText : barcodeDataInput.value;
+
+            // Assemble your explicit template code blocks with proper line breaks
+            const zplCode = `^XA\n^MCY^PMN\n^PW287\n^JZY\n^LH0,0^LRN\n^XZ\n^XA\n^FT10,40^A0N,39,38^FD${topText}^FS\n^BY2,3,48^FT10,98\n^BCN,,N,N,N\n^FD>:${barcodeData}^FS\n^FT10,120^A0N,20,20^FD${bottomText}^FS\n^PQ1,0,1,Y\n~TA000\n^XZ`;
+
+            // Use 'application/octet-stream' to prevent browsers from appending .txt
+            const blob = new Blob([zplCode], { type: 'application/octet-stream' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            
+            a.href = url;
+            // Now saves as .prn
+            a.download = `label_${topText.replace(/[^a-z0-9]/gi, '_').toLowerCase() || 'print'}.prn`;
+            document.body.appendChild(a);
+            a.click();
+            
+            // Cleanup memory
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>
